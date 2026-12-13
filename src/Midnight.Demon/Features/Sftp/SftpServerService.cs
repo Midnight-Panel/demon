@@ -31,19 +31,19 @@ public sealed class SftpServerService : BackgroundService
     private readonly ServerManager _servers;
     private readonly ServerFiles _files;
     private readonly ILogger<SftpServerService> _logger;
-    private readonly ILogger<SftpSession> _sessionLogger;
+    private readonly ILogger _sessionLogger;
     private readonly SemaphoreSlim _connections = new(MaxConnections, MaxConnections);
     private readonly TraceSource _trace = new("Midnight.Sftp", SourceLevels.Warning);
 
     public SftpServerService(DemonConfiguration configuration, PanelClient panel, ServerManager servers, ServerFiles files,
-        ILogger<SftpServerService> logger, ILogger<SftpSession> sessionLogger)
+        ILogger<SftpServerService> logger, ILoggerFactory loggerFactory)
     {
         _configuration = configuration;
         _panel = panel;
         _servers = servers;
         _files = files;
         _logger = logger;
-        _sessionLogger = sessionLogger;
+        _sessionLogger = loggerFactory.CreateLogger(typeof(SftpSession).FullName!);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
