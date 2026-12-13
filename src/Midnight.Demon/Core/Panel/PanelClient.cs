@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Midnight.Demon.Core.Configuration;
@@ -61,6 +62,25 @@ public class PanelClient
         using var response = await _httpClient.PostAsJsonAsync($"api/nodes/remote/backups/{backupUuid}/restore",
             new DemonRestoreResultRequest { Successful = successful }, JsonDefaults.Options, cancellationToken);
         EnsureSuccess(response);
+    }
+
+    /// <summary>
+    /// Checks an SFTP login with the panel. Null when the panel refuses it (wrong credentials, missing permission,
+    /// suspended server, too many attempts: <paramref name="refusal"/> says which), throws when the panel is unreachable.
+    /// </summary>
+    public async Task<(DemonSftpAuthResponse? Result, HttpStatusCode? Refusal)> AuthenticateSftpAsync(DemonSftpAuthRequest request, CancellationToken cancellationToken)
+    {
+        using var response = await _httpClient.PostAsJsonAsync("api/nodes/remote/sftp/auth", request, JsonDefaults.Options, cancellationToken);
+
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.Conflict or HttpStatusCode.TooManyRequests)
+            return (null, response.StatusCode);
+
+        EnsureSuccess(response);
+
+        var result = await response.Content.ReadFromJsonAsync<DemonSftpAuthResponse>(JsonDefaults.Options, cancellationToken)
+                     ?? throw new HttpRequestException("The panel sent an empty SFTP login response");
+
+        return (result, null);
     }
 
     private static void EnsureSuccess(HttpResponseMessage response)

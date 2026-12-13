@@ -60,6 +60,12 @@ Optional file manager limits in the configuration (defaults shown):
 "files": { "maxUploadBytes": 1073741824, "archiveTimeoutSeconds": 1800, "pullTimeoutSeconds": 3600, "maxConcurrentPulls": 3 }
 ```
 
+SFTP runs on `sftpPort` (default 2022). Log in with `{panel username}.{first 8 characters of the server uuid}` and the
+panel password; the panel checks the login (`POST /api/nodes/remote/sftp/auth`, the user needs `file.sftp` on the server)
+and every action needs the matching file permission. Only the `sftp` subsystem is offered (no shell, exec or forwarding),
+paths are confined to the server volume with the same denylist and disk limit as the file manager. Host keys are created
+on the first start in `{dataPath}/sftp` (`"sftpHostKeyDirectory"` changes it, `"sftpEnabled": false` turns SFTP off).
+
 On start the demon calls `GET /api/nodes/remote/boot` on the panel and retries with backoff until it succeeds.
 
 Tests:

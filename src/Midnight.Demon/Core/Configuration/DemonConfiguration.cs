@@ -18,6 +18,12 @@ public class DemonConfiguration
     public int HttpPort { get; set; } = 8080;
     public int SftpPort { get; set; } = 2022;
 
+    /// <summary>Runs the built-in SFTP server on <see cref="SftpPort"/></summary>
+    public bool SftpEnabled { get; set; } = true;
+
+    /// <summary>Where the SFTP host keys are created and kept, empty = {DataPath}/sftp</summary>
+    public string SftpHostKeyDirectory { get; set; } = "";
+
     public string DataPath { get; set; } = "/var/lib/midnight";
 
     /// <summary>Docker engine endpoint, e.g. unix:///var/run/docker.sock</summary>
@@ -56,6 +62,12 @@ public class DemonConfiguration
 
         if (SftpPort is < 1 or > 65535)
             errors.Add("SftpPort must be between 1 and 65535");
+
+        if (SftpEnabled && SftpPort == HttpPort)
+            errors.Add("SftpPort and HttpPort must be different");
+
+        if (!string.IsNullOrWhiteSpace(SftpHostKeyDirectory) && !Path.IsPathRooted(SftpHostKeyDirectory))
+            errors.Add("SftpHostKeyDirectory must be an absolute path (or empty for {DataPath}/sftp)");
 
         if (string.IsNullOrWhiteSpace(DataPath) || !Path.IsPathRooted(DataPath))
             errors.Add("DataPath must be an absolute path");
